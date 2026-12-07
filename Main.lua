@@ -916,25 +916,15 @@ end
 SectionUtility.GetColumns = function(Tab: { [string]: any })
     if Tab.Columns then return Tab.Columns end
 
-    local Holder = InstanceUtility.Create("Frame", {
+    local Column = InstanceUtility.Create("Frame", {
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
     }, Tab.Container)
 
-    Tab.Columns = {}
+    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }, Column)
 
-    for Index = 0, 1 do
-        local Column = InstanceUtility.Create("Frame", {
-            Size = UDim2.new(0.5, -7, 0, 0),
-            Position = UDim2.new(Index * 0.5, Index * 7, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
-            BackgroundTransparency = 1,
-        }, Holder)
-
-        InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }, Column)
-        table.insert(Tab.Columns, Column)
-    end
+    Tab.Columns = { Column }
 
     return Tab.Columns
 end
@@ -951,7 +941,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
         BackgroundColor3 = NightZSettings.Surface,
         BackgroundTransparency = 0.12,
         LayoutOrder = Tab.SectionCount,
-    }, Columns[(Tab.SectionCount - 1) % 2 + 1])
+    }, Columns[1])
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 22) }, Card)
     InstanceUtility.Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, Card)
@@ -1699,27 +1689,11 @@ TabUtility.Select = function(Tab: { [string]: any }, SubTab: { [string]: any })
 end
 
 TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
-    local Pill = InstanceUtility.Create("TextButton", {
-        AutomaticSize = Enum.AutomaticSize.X,
-        Size = UDim2.fromOffset(0, 36),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.9,
-        AutoButtonColor = false,
-        FontFace = NightZSettings.Fonts.Bold,
-        Text = Name,
-        TextSize = 14,
-        TextColor3 = Color3.new(1, 1, 1),
-    }, Tab.Pills)
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Pill)
-    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 20), PaddingRight = UDim.new(0, 20) }, Pill)
-
     local SubTab = {
         Window = Tab.Window,
         Parent = Tab,
-        Pill = Pill,
-        Slot = #Tab.SubTabs,
-        Container = TabUtility.CreateContainer(Tab.Slides, #Tab.SubTabs),
+        Title = Name,
+        Container = Tab.Container,
         AddSection = SectionUtility.AddSection,
         AddToggle = ControlUtility.AddToggle,
         AddButton = ControlUtility.AddButton,
@@ -1732,17 +1706,6 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
     }
 
     table.insert(Tab.SubTabs, SubTab)
-    Tab.HasSubTabs = true
-    Tab.Container.Visible = false
-    Tab.Clip.Visible = true
-
-    Pill.MouseButton1Click:Connect(function()
-        TabUtility.Select(Tab, SubTab)
-    end)
-
-    if #Tab.SubTabs == 1 then
-        TabUtility.Select(Tab, SubTab)
-    end
 
     return SubTab
 end
@@ -1866,41 +1829,17 @@ WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: a
         AddLabel = ControlUtility.AddLabel,
     }
 
-    InstanceUtility.Text(Page, "P A G E   /   " .. Tab.Name, 11, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(4, 2))
-    InstanceUtility.Text(Page, Tab.Name, 30, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(2, 16))
+    InstanceUtility.Text(Page, Tab.Name, 30, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(2, 4))
 
     if Tab.Desc ~= "" then
-        local Desc = InstanceUtility.Text(Page, Tab.Desc, 13, Fonts.Medium, Color3.fromRGB(160, 160, 168), UDim2.new(1, -4, 0, 28))
+        local Desc = InstanceUtility.Text(Page, Tab.Desc, 13, Fonts.Medium, Color3.fromRGB(160, 160, 168), UDim2.new(1, -4, 0, 16))
         Desc.AnchorPoint = Vector2.new(1, 0)
     end
 
-    Tab.Pills = InstanceUtility.Create("ScrollingFrame", {
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(0, 62),
-        Size = UDim2.fromOffset(Side.ContentW, 38),
-        CanvasSize = UDim2.new(),
-        AutomaticCanvasSize = Enum.AutomaticSize.X,
-        ScrollingDirection = Enum.ScrollingDirection.X,
-        ScrollBarThickness = 0,
-        ScrollBarImageTransparency = 1,
-    }, Page)
-
-    InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, Tab.Pills)
-
     Tab.Container = TabUtility.CreateContainer(Page, 0)
-    Tab.Container.Position = UDim2.fromOffset(0, 62)
-    Tab.Container.Size = UDim2.fromOffset(Side.ContentW, Side.H - 62)
+    Tab.Container.Position = UDim2.fromOffset(0, 56)
+    Tab.Container.Size = UDim2.fromOffset(Side.ContentW, Side.H - 56)
 
-    Tab.Clip = InstanceUtility.Create("Frame", {
-        BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(0, 108),
-        Size = UDim2.fromOffset(Side.ContentW, Side.H - 108),
-        ClipsDescendants = true,
-        Visible = false,
-    }, Page)
-
-    Tab.Slides = InstanceUtility.Create("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, Tab.Clip)
     Page.Visible = false
 
     table.insert(Window.Tabs, Tab)
